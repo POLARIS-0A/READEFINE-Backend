@@ -46,3 +46,5 @@ router.post('/login', async (req, res) => {
     accessToken: data.session.access_token,
   });
 });
+
+export default router;
