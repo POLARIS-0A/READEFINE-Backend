@@ -13,7 +13,7 @@ npm run dev    # https://readefine-backend.vercel.app///api/health
 Requires Node 20+. Optional overrides: `PORT` (default `3000`) and `CORS_ORIGIN`
 (comma-separated frontend origins; defaults include `http://localhost:5500` and
 `http://localhost:5173`). Configure `SUPABASE_URL`, `SUPABASE_ANON_KEY`,
-`SUPABASE_SECRET_KEY`, and `GEMINI_API_KEY` in `.env` using `.env.sample` as a template.
+`SUPABASE_SECRET_KEY`, and `GEMINI_API_KEY` in `.env` using `.env.example` as a template.
 Keep the secret key in the backend only.
 Run `sql/progress.sql` in the Supabase SQL editor to create progress and exam-attempt storage.
 
