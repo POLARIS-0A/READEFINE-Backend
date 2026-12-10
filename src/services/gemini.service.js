@@ -56,8 +56,13 @@ function fallbackGradeAnswer(question, userAnswer) {
   };
 }
 
-export async function checkAnswer({ question, correctAnswer, userAnswer }) {
+export async function checkAnswer({ question, correctAnswer, userAnswer, requireAi = false }) {
   if (!ai) {
+    if (requireAi) {
+      const error = new Error("AI checking is unavailable because the Gemini API key is not configured.");
+      error.status = 503;
+      throw error;
+    }
     if (correctAnswer && normalizeAnswer(userAnswer) === normalizeAnswer(correctAnswer)) {
       return { correct: true, feedback: "Correct! Great job." };
     }
@@ -108,6 +113,7 @@ Reply ONLY with JSON: {"correct": true or false, "feedback": "one or two short, 
       lastError = error;
       if (!RETRYABLE_STATUS.has(error.status) || attempt === 2) {
         if (RETRYABLE_STATUS.has(error.status)) {
+          if (requireAi) throw error;
           return fallbackGradeAnswer(question, userAnswer);
         }
         throw error;

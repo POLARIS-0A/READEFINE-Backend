@@ -10,7 +10,7 @@ const answerSheets = JSON.parse(
 );
 
 router.post("/check", async (req, res) => {
-  const { question, correctAnswer, userAnswer } = req.body;
+  const { question, correctAnswer, userAnswer } = req.body ?? {};
 
   if (!question || !userAnswer) {
     return res.status(400).json({ error: "question and userAnswer are required" });
@@ -40,18 +40,28 @@ router.post("/submit", requireUser, async (req, res) => {
     multipleChoiceAnswers,
     essayQuestion,
     essayAnswer,
-  } = req.body;
+  } = req.body ?? {};
 
-  const answerSheet = answerSheets[String(lessonId)];
+  const lessonNumber = Number(lessonId);
+  if (!Number.isInteger(lessonNumber) || lessonNumber < 1 || lessonNumber > 40) {
+    return res.status(400).json({ error: "lessonId must be between 1 and 40" });
+  }
+
+  const answerSheet = answerSheets[String(lessonNumber)];
   if (!answerSheet) {
     return res.status(404).json({ error: "Exam answer sheet not found" });
   }
   if (!Array.isArray(identificationAnswers) ||
       identificationAnswers.length !== answerSheet.identification.length ||
+      identificationAnswers.some((answer) => typeof answer !== "string" || !answer.trim() || answer.length > 500) ||
       !Array.isArray(multipleChoiceAnswers) ||
       multipleChoiceAnswers.length !== answerSheet.multipleChoice.length ||
+      multipleChoiceAnswers.some((answer) => typeof answer !== "string" || !answer.trim() || answer.length > 500) ||
       typeof essayAnswer !== "string" ||
-      !essayAnswer.trim()) {
+      !essayAnswer.trim() ||
+      essayAnswer.length > 2000 ||
+      (essayQuestion !== undefined &&
+        (typeof essayQuestion !== "string" || essayQuestion.length > 1000))) {
     return res.status(400).json({ error: "Complete exam answers are required" });
   }
 
@@ -65,11 +75,10 @@ router.post("/submit", requireUser, async (req, res) => {
     const answer = normalize(identificationAnswers[index]);
     const accepted = String(expected)
       .split(/\s*(?:\/|\bor\b)\s*/i)
-      .some((option) => {
-        const expectedAnswer = normalize(option);
-        return answer === expectedAnswer ||
-          (answer.length >= 4 && expectedAnswer.includes(answer));
-      });
+      .some((option) =>
+        normalize(option).replace(/^(?:a|an|the)\s+/, '') ===
+        answer.replace(/^(?:a|an|the)\s+/, '')
+      );
     return accepted;
   });
   const multipleChoiceCorrect = answerSheet.multipleChoice.map((expected, index) => {
@@ -85,13 +94,13 @@ router.post("/submit", requireUser, async (req, res) => {
       question: essayQuestion || "Read the student's essay response and judge it against the exam question.",
       correctAnswer: "",
       userAnswer: String(essayAnswer).slice(0, 2000),
+      requireAi: true,
     });
   } catch (err) {
     console.error("Essay Gemini error:", err.status, err.message);
-    essayResult = {
-      correct: false,
-      feedback: "The AI checker could not review the essay, so it was not awarded essay points.",
-    };
+    return res.status(502).json({
+      error: "The AI checker could not review your essay. Your attempt was not saved; please try again.",
+    });
   }
 
   const identificationScore = identificationCorrect.filter(Boolean).length;
@@ -102,7 +111,7 @@ router.post("/submit", requireUser, async (req, res) => {
   const passed = score === total;
   const { error: saveError } = await admin.rpc("record_exam_attempt", {
     p_user_id: req.user.id,
-    p_lesson_id: String(lessonId),
+    p_lesson_id: String(lessonNumber),
     p_identification_answers: identificationAnswers,
     p_multiple_choice_answers: multipleChoiceAnswers,
     p_essay_answer: String(essayAnswer).slice(0, 2000),

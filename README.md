@@ -15,6 +15,7 @@ Requires Node 20+. Optional overrides: `PORT` (default `3000`) and `CORS_ORIGIN`
 `http://localhost:5173`). Configure `SUPABASE_URL`, `SUPABASE_ANON_KEY`,
 `SUPABASE_SECRET_KEY`, and `GEMINI_API_KEY` in `.env` using `.env.sample` as a template.
 Keep the secret key in the backend only.
+Run `sql/progress.sql` in the Supabase SQL editor to create progress and exam-attempt storage.
 
 ## Deploying (e.g. Render)
 
@@ -61,6 +62,11 @@ src/
 | GET | `/api/health` | Health check |
 | POST | `/api/auth/signup` | Create an account |
 | POST | `/api/auth/login` | Sign in |
+| GET | `/api/auth/session` | Validate the current Bearer token |
+| POST | `/api/auth/refresh` | Refresh a session using its refresh token |
+| POST | `/api/auth/logout` | Sign out the current session |
 | GET | `/api/chapters` | List published chapters |
 | GET/POST | `/api/progress` | Read or save learner progress (Bearer token required) |
 | POST | `/api/exam/check` | Check an answer with Gemini |
+| POST | `/api/exam/submit` | Grade answer-sheet responses and the essay; save the attempt (Bearer token required) |
+| GET | `/api/exam/attempt/:lessonId` | Load saved answers and completion status (Bearer token required) |
